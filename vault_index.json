@@ -1,0 +1,12 @@
+{
+  "aadhaar_self": {
+    "type": "aadhaar",
+    "owner": "self",
+    "path": "vault/aadhaar_self.pdf"
+  },
+  "aadhaar_wife": {
+    "type": "aadhaar",
+    "owner": "wife",
+    "path": "vault/aadhaar_wife.pdf"
+  }
+}
