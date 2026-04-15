@@ -40,6 +40,9 @@ Allowed schemas:
 Rules:
 - If the user is asking to send an email, set action to "send_email".
 - If the user is asking to retrieve a document, set action to "get_document".
+- Requests like "send my aadhaar document", "show my aadhaar", "get my aadhaar", or "retrieve my aadhaar" mean get_document, not send_email.
+- Treat common spelling variants like "adhaar" as "aadhaar".
+- If the user says "my" for a document owner, use owner "self".
 - Use "none" if the request is unclear, unsupported, or missing critical details.
 - If required email details are missing, still return valid JSON with empty strings for missing fields.
 - For send_email, attachments is optional but should always be present as a JSON array. Use [] if there are no attachments.

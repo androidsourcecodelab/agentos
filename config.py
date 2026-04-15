@@ -25,11 +25,12 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        authorized_user_id = os.getenv("AUTHORIZED_USER_ID") or _required_env(
+            "AUTHORIZED_TELEGRAM_USER_ID"
+        )
         return cls(
             telegram_bot_token=_required_env("TELEGRAM_BOT_TOKEN"),
-            authorized_telegram_user_id=int(
-                _required_env("AUTHORIZED_TELEGRAM_USER_ID")
-            ),
+            authorized_telegram_user_id=int(authorized_user_id),
             ollama_url=os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/generate"),
             ollama_model=os.getenv("OLLAMA_MODEL", "mistral"),
             gmail_credentials_file=os.getenv(

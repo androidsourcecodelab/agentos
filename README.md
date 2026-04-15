@@ -1,8 +1,8 @@
-# Secure Telegram -> Ollama -> Gmail -> Document Agent
+# Secure Telegram Webhook Agent
 
 Minimal Python project implementing a secure local agent workflow:
 
-`Telegram bot -> local Mistral via Ollama -> structured JSON intent -> validation -> confirmation -> tool execution`
+`Telegram webhook -> FastAPI -> python-telegram-bot -> local Mistral via Ollama -> structured JSON intent -> validation -> confirmation -> tool execution`
 
 The LLM never executes tools directly. It only returns structured JSON. A separate validation and tool layer controls email sending and document retrieval.
 
@@ -65,6 +65,7 @@ Unclear or unsupported requests should produce:
 
 ```text
 .
+├── bot.py
 ├── config.py
 ├── llm.py
 ├── main.py
@@ -80,12 +81,14 @@ Unclear or unsupported requests should produce:
 ## How It Works
 
 1. Telegram receives a message from the authorized user.
-2. The app sends the text to Ollama with a strict JSON-only prompt.
-3. If Ollama returns invalid JSON, the app retries a limited number of times.
-4. The JSON is validated against allowed action schemas.
-5. For document references, attachments are resolved only through `vault_index.json`.
-6. The app stores a pending action and asks the user to confirm.
-7. Only after `/confirm` does the tool layer execute the action.
+2. Telegram sends the update JSON to `POST /webhook`.
+3. FastAPI converts the payload into `telegram.Update` and passes it into `application.process_update(...)`.
+4. The handler layer sends the text to Ollama with a strict JSON-only prompt.
+5. If Ollama returns invalid JSON, the app retries a limited number of times.
+6. The JSON is validated against allowed action schemas.
+7. For document references, attachments are resolved only through `vault_index.json`.
+8. The app stores a pending action and asks the user to confirm.
+9. Only after `/confirm` does the tool layer execute the action.
 
 ## Setup
 
@@ -107,8 +110,10 @@ pip install -r requirements.txt
 
 ```bash
 export TELEGRAM_BOT_TOKEN="your_bot_token"
-export AUTHORIZED_TELEGRAM_USER_ID="123456789"
+export AUTHORIZED_USER_ID="123456789"
 ```
+
+`AUTHORIZED_TELEGRAM_USER_ID` is still accepted for backward compatibility, but `AUTHORIZED_USER_ID` is the preferred name.
 
 ### 3. Gmail OAuth Setup
 
@@ -167,10 +172,21 @@ Example:
 
 Only documents present in this file can be retrieved or attached to email.
 
+### 6. Telegram Webhook Setup
+
+Set your Telegram bot webhook to the public HTTPS URL that points to this app:
+
+```bash
+curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d "url=https://your-domain.example/webhook"
+```
+
+Telegram requires a reachable HTTPS endpoint for webhooks.
+
 ## Run
 
 ```bash
-python main.py
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Telegram Examples
@@ -224,7 +240,7 @@ Reply /confirm to proceed or /cancel to abort.
 
 ```bash
 export TELEGRAM_BOT_TOKEN="..."
-export AUTHORIZED_TELEGRAM_USER_ID="..."
+export AUTHORIZED_USER_ID="..."
 export OLLAMA_URL="http://127.0.0.1:11434/api/generate"
 export OLLAMA_MODEL="mistral"
 export GMAIL_CREDENTIALS_FILE="credentials.json"
@@ -241,3 +257,4 @@ export LOG_LEVEL="INFO"
 - Any invalid attachment causes the full email request to fail validation.
 - Gmail OAuth token storage is outside the LLM and tool-selection surface.
 - The project includes `test_gmail.py` as a standalone Gmail send test script.
+- The Telegram bot runs in webhook mode, not polling mode.
